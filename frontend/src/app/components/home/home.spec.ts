@@ -1,22 +1,21 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { HomeComponent } from './home';
+import { AuthService } from '../../services/auth.service';
+import { ApiService } from '../../services/api.service';
 
-import { Home } from './home';
-
-describe('Home', () => {
-  let component: Home;
-  let fixture: ComponentFixture<Home>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Home],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(Home);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+describe('HomeComponent', () => {
+  it('inicia el login cuando se pulsa el botón', () => {
+    const login = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [HomeComponent],
+      providers: [
+        { provide: AuthService, useValue: { currentAccount: () => null, login } },
+        { provide: ApiService, useValue: {} },
+      ]
+    });
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button').click();
+    expect(login).toHaveBeenCalledOnce();
   });
 });

@@ -16,14 +16,13 @@ for pair in email:email.send warehouse:warehouse.ticket label:label.gen; do
   done
   found=false
   for attempt in {1..12}; do
-    # Reencola las muestras para conservar la evidencia del laboratorio.
-    if call -d '{"count":100,"ackmode":"ack_requeue_true","encoding":"auto","truncate":10000}' "$api/queues/%2F/$queue.dlq/get" |
-        jq -e --arg code "$code" --arg queue "$queue" '.[] | select((.payload|fromjson?).codigoSeguimiento==$code) | .properties.headers["x-death"][] | select(.queue==$queue and .reason=="rejected") | {queue,reason,exchange,"routing-keys"}'; then
+    logs=$(docker logs "${NOTIFY_CONTAINER:-ms-notify}" 2>&1)
+    if grep -F "DLQ cola=$queue.dlq origen=$queue causa=rejected codigo=$code" <<< "$logs" &&
+       grep -F "ACK cola=$queue codigo=$run-$domain-false " <<< "$logs"; then
       found=true
       break
     fi
     sleep 1
   done
   if [[ $found != true ]]; then echo "Sin evidencia para $code en $queue.dlq" >&2; exit 1; fi
-  docker logs "${NOTIFY_CONTAINER:-ms-notify}" 2>&1 | grep -F "ACK cola=$queue codigo=$run-$domain-false "
 done

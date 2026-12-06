@@ -33,6 +33,22 @@ public class NotifyListener {
         handle(m, ch, "label", data -> required(data, "codigoSeguimiento"));
     }
 
+    @RabbitListener(queues = {"q.cmd.email.dlq", "q.cmd.warehouse.dlq", "q.cmd.label.dlq"}, ackMode = "AUTO")
+    public void deadLetter(Message message) {
+        var props = message.getMessageProperties();
+        var deaths = props.getXDeathHeader();
+        var death = deaths == null || deaths.isEmpty() ? java.util.Map.of() : deaths.get(0);
+        String code = "desconocido";
+        try {
+            var payload = json.readTree(message.getBody());
+            if (payload != null) code = payload.path("codigoSeguimiento").asText(code);
+        } catch (IOException ignored) {
+            // Un cuerpo ilegible también se registra y se confirma.
+        }
+        log.warn("DLQ cola={} origen={} causa={} codigo={}", props.getConsumerQueue(),
+                death.get("queue"), death.get("reason"), code.replaceAll("[^A-Za-z0-9_-]", "_"));
+    }
+
     private interface Processor { String process(JsonNode data); }
 
     private static String required(JsonNode data, String field) {

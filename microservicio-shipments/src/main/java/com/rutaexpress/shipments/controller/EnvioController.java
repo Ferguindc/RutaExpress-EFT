@@ -20,8 +20,8 @@ public class EnvioController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Envio>> listar() {
-        return ResponseEntity.ok(service.listarTodos());
+    public ResponseEntity<List<Envio>> listar(@RequestParam(required = false) String email) {
+        return ResponseEntity.ok(service.listar(email));
     }
 
     @GetMapping("/{id}")

@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface EnvioRepository extends JpaRepository<Envio, Long> {
-    List<Envio> findByClienteEmail(String clienteEmail);
+    List<Envio> findByClienteEmailIgnoreCase(String clienteEmail);
 }

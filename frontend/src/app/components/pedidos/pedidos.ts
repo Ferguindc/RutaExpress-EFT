@@ -1,24 +1,37 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { catchError, of } from 'rxjs';
+import { ApiService } from '../../services/api.service';
 
 @Component({
-  selector: 'app-pedidos',
   standalone: true,
+  imports: [AsyncPipe],
   template: `
-    <h2>Gestión de Pedidos (MS Pedidos)</h2>
-    <table border="1" cellpadding="8" style="width: 100%; border-collapse: collapse; margin-top: 15px;">
-      <thead>
-        <tr style="background: #f1f5f9;">
-          <th>ID</th>
-          <th>Cliente</th>
-          <th>Estado</th>
-          <th>Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>#1001</td><td>Patricio Silva</td><td>Completado</td><td>$45.000</td></tr>
-        <tr><td>#1002</td><td>Cliente Test</td><td>En Proceso</td><td>$12.500</td></tr>
-      </tbody>
-    </table>
+    <h2>Pedidos</h2>
+    @if (error) {
+      <p role="alert">{{ error }}</p>
+    } @else if (rows$ | async; as rows) {
+      <table>
+        <thead><tr><th>Seguimiento</th><th>Destino</th><th>Estado</th></tr></thead>
+        <tbody>
+          @for (row of rows; track row.id) {
+            <tr><td>{{ row.codigoSeguimiento }}</td><td>{{ row.direccionDestino }}</td><td>{{ row.estado }}</td></tr>
+          } @empty {
+            <tr><td colspan="3">Sin registros.</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p>Cargando…</p>
+    }
   `
 })
-export class PedidosComponent {}
+export class PedidosComponent {
+  error = '';
+  readonly rows$ = inject(ApiService).obtenerShipments().pipe(
+    catchError(() => {
+      this.error = 'No se pudieron cargar los datos.';
+      return of([]);
+    })
+  );
+}

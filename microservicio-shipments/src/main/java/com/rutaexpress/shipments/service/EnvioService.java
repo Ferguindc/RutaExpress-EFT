@@ -33,8 +33,8 @@ public class EnvioService {
         this.rabbitTemplate = rabbitTemplate;
     }
 
-    public List<Envio> listarTodos() {
-        return repository.findAll();
+    public List<Envio> listar(String email) {
+        return email == null || email.isBlank() ? repository.findAll() : repository.findByClienteEmailIgnoreCase(email);
     }
 
     public Envio obtenerPorId(Long id) {
@@ -43,6 +43,7 @@ public class EnvioService {
     }
 
     public Envio crearEnvio(Envio envio) {
+        envio.setId(null);
         envio.setEstado(EstadoEnvio.CREADO);
         envio.setCodigoSeguimiento("REX-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         

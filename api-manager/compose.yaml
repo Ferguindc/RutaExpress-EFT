@@ -1,0 +1,26 @@
+services:
+  gateway:
+    image: kong:3.9
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/ruta.yml
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+    volumes:
+      - ./ruta.yml:/etc/kong/ruta.yml:ro
+    extra_hosts:
+      - "bff-host:host-gateway"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  frontend:
+    build: ../frontend
+    environment:
+      API_UPSTREAM: http://gateway:8000
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-4201}:80"
+    depends_on:
+      gateway:
+        condition: service_healthy

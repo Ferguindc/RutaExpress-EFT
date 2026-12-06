@@ -1,26 +1,37 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { catchError, of } from 'rxjs';
+import { ApiService } from '../../services/api.service';
 
 @Component({
-  selector: 'app-stock',
   standalone: true,
+  imports: [AsyncPipe],
   template: `
-    <h2>Control de Inventario y Stock (MS Stock)</h2>
-    <p style="color: #2563eb; font-weight: bold;">[Vista de Administrador]</p>
-    <table border="1" cellpadding="8" style="width: 100%; border-collapse: collapse; margin-top: 15px;">
-      <thead>
-        <tr style="background: #f1f5f9;">
-          <th>SKU</th>
-          <th>Producto</th>
-          <th>Bodega</th>
-          <th>Cantidad</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>SKU-001</td><td>Producto A</td><td>Central</td><td>150</td><td><button>Ajustar</button></td></tr>
-        <tr><td>SKU-002</td><td>Producto B</td><td>Norte</td><td>5</td><td><button>Ajustar</button></td></tr>
-      </tbody>
-    </table>
+    <h2>Capacidad de despacho</h2>
+    @if (error) {
+      <p role="alert">{{ error }}</p>
+    } @else if (rows$ | async; as rows) {
+      <table>
+        <thead><tr><th>Servicio</th><th>Cupos disponibles</th></tr></thead>
+        <tbody>
+          @for (row of rows; track row.id) {
+            <tr><td>{{ row.nombre }}</td><td>{{ row.capacidadDisponible }}</td></tr>
+          } @empty {
+            <tr><td colspan="2">Sin registros.</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p>Cargando…</p>
+    }
   `
 })
-export class StockComponent {}
+export class StockComponent {
+  error = '';
+  readonly rows$ = inject(ApiService).getCatalogo().pipe(
+    catchError(() => {
+      this.error = 'No se pudieron cargar los datos.';
+      return of([]);
+    })
+  );
+}

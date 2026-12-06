@@ -1,8 +1,8 @@
-# RutaExpress · Evaluación 2
+# RutaExpress · Evaluación Final Transversal
 
 RutaExpress permite registrar envíos, consultar servicios y gestionar estados de entrega. La aplicación Angular autentica al usuario con Microsoft Entra ID. Un BFF en Spring Boot recibe las llamadas del navegador, los microservicios guardan los datos en Oracle y RabbitMQ distribuye el trabajo de cada envío entre tres consumidores.
 
-Esta guía corresponde a la rama `fix/rabbitmq-ev2`, con el frontend y el backend probados juntos en el commit `d12d3a5`.
+La versión final parte de `feat/kafka-ev3`. Para preparar la demostración, usar la [guía del EFT](EFT.md). Las secciones siguientes documentan el despliegue previo de EV2.
 
 ## Componentes del laboratorio
 
@@ -112,7 +112,7 @@ Desde la raíz del repositorio en la EC2 de aplicaciones, con `bash`, `curl`, `j
 )
 ```
 
-El [script](pruebas/verificar-rabbit.sh) publica un mensaje válido y otro con error por dominio. Busca el ACK del válido y comprueba el código de prueba, la cola de origen y `x-death.reason = rejected` en la DLQ del fallido.
+El [script](pruebas/verificar-rabbit.sh) publica un mensaje válido y otro con error por dominio. Busca el ACK del válido y comprueba el código de prueba, la cola de origen y `x-death.reason = rejected` en el log del consumidor de la DLQ del fallido. El consumidor confirma el mensaje después de registrarlo.
 
 ## Reconstruir imágenes desde el código
 

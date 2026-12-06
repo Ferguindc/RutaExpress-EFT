@@ -190,7 +190,7 @@ import { ApiService, Envio, ServicioCatalog } from '../../services/api.service';
                         <option value="CANCELADO">CANCELADO</option>
                       </select>
 
-                      <!-- Botón de Eliminación -->
+                      @if (esAdmin()) {
                       <button 
                         type="button"
                         (click)="eliminarPedido(envio.id)" 
@@ -198,6 +198,7 @@ import { ApiService, Envio, ServicioCatalog } from '../../services/api.service';
                         style="padding: 6px 10px; background-color: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
                         🗑️
                       </button>
+                      }
                     </td>
                   </tr>
                 } @empty {
@@ -250,16 +251,13 @@ export class DashboardComponent implements OnInit {
 
   cargarDatosSegunRol(): void {
     this.cargando.set(true);
-    const account = this.authService.currentAccount();
-    const email = account?.username || '';
-
     if (this.esCliente()) {
       this.apiService.getCatalogo().subscribe({
         next: (cat) => this.catalogo.set(cat)
       });
 
-      this.apiService.obtenerShipments(email).subscribe({
-        next: (res) => { this.misEnvios.set(res.filter(envio => email.length > 0 && envio.clienteEmail?.toLowerCase() === email.toLowerCase())); this.cargando.set(false); },
+      this.apiService.obtenerShipments().subscribe({
+        next: (res) => { this.misEnvios.set(res); this.cargando.set(false); },
         error: () => this.cargando.set(false)
       });
     } else {

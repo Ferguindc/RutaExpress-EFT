@@ -1,5 +1,11 @@
 package cl.duoc.api_backend.controller;
 
+import java.net.URI;
+import java.util.Map;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriComponentsBuilder;
+
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,30 +47,31 @@ public class BffController {
         return new HttpEntity<>(body, headers);
     }
 
-    // =========================================================
-    // 1. MS-RUTAEXPRESSSHIPMENTS (/api/shipments)
-    // =========================================================
+    private boolean isStaff(JwtAuthenticationToken user) {
+        return user.getAuthorities().stream().anyMatch(a ->
+                a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_DESPACHADOR"));
+    }
 
-    // GET: Obtener envíos (soporta filtro opcional ?email=)
-// GET: Obtener envíos (Soporta filtrado por ?email= o ?clienteEmail=)
+    private String ownEmail(JwtAuthenticationToken user) {
+        for (String claim : java.util.List.of("preferred_username", "email", "upn")) {
+            String value = user.getToken().getClaimAsString(claim);
+            if (value != null && !value.isBlank()) return value;
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Falta identidad de cliente en el token");
+    }
+
     @GetMapping("/shipments")
     public ResponseEntity<?> getShipments(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String clienteEmail,
-            HttpServletRequest request
+            HttpServletRequest request, JwtAuthenticationToken user
     ) {
+        String filter = isStaff(user) ? (email != null ? email : clienteEmail) : ownEmail(user);
+        var builder = UriComponentsBuilder.fromUriString(shipmentsUrl + "/api/shipments");
+        URI targetUrl = filter == null || filter.isBlank() ? builder.build().toUri()
+                : builder.queryParam("email", "{email}").encode().buildAndExpand(filter).toUri();
         try {
             HttpEntity<Void> entity = createAuthHeader(request);
-
-            // Determina cuál parámetro se usó en la consulta
-            String filtroEmail = (email != null && !email.isEmpty()) ? email : clienteEmail;
-            String targetUrl = shipmentsUrl + "/api/shipments";
-
-            // Si viene un correo, reenvía tanto ?email= como ?clienteEmail= al microservicio
-            if (filtroEmail != null && !filtroEmail.isEmpty()) {
-                targetUrl += "?email=" + filtroEmail + "&clienteEmail=" + filtroEmail;
-            }
-
             ResponseEntity<Object> response = restTemplate.exchange(
                     targetUrl,
                     HttpMethod.GET,
@@ -79,9 +86,11 @@ public class BffController {
 
     // POST: Crear nuevo envío (RESUELVE EL ERROR 405)
     @PostMapping("/shipments")
-    public ResponseEntity<?> createShipment(@RequestBody Object body, HttpServletRequest request) {
+    public ResponseEntity<?> createShipment(@RequestBody Map<String, Object> body, HttpServletRequest request, JwtAuthenticationToken user) {
+        body.remove("id");
+        if (!isStaff(user)) body.put("clienteEmail", ownEmail(user));
         try {
-            HttpEntity<Object> entity = createAuthEntity(request, body);
+            var entity = createAuthEntity(request, body);
             ResponseEntity<Object> response = restTemplate.exchange(
                     shipmentsUrl + "/api/shipments",
                     HttpMethod.POST,
@@ -142,7 +151,7 @@ public class BffController {
     @PostMapping("/catalog/services")
     public ResponseEntity<?> createCatalogService(@RequestBody Object body, HttpServletRequest request) {
         try {
-            HttpEntity<Object> entity = createAuthEntity(request, body);
+            var entity = createAuthEntity(request, body);
             ResponseEntity<Object> response = restTemplate.exchange(
                     catalogUrl + "/api/catalog/services",
                     HttpMethod.POST,

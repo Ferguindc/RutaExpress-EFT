@@ -1,0 +1,13 @@
+_format_version: "3.0"
+services:
+  - name: rutaexpress-bff
+    url: http://bff-host:8081
+    routes:
+      - name: rutaexpress-api
+        paths: ["/api"]
+        strip_path: false
+    plugins:
+      - name: response-transformer
+        config:
+          add:
+            headers: ["X-Ruta-Gateway:kong"]

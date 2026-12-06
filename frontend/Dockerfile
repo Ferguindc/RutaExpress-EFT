@@ -12,7 +12,8 @@ RUN npm run build -- --configuration production
 FROM nginx:alpine
 
 # Copiar la configuración personalizada de Nginx
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV API_UPSTREAM=http://172.31.26.172:8081
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 # Copiar los archivos compilados a una carpeta temporal
 COPY --from=build /app/dist /tmp/dist
